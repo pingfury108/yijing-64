@@ -6,6 +6,7 @@ Run after `mdbook build`. This script never labels the whole book proofread.
 from html.parser import HTMLParser
 from pathlib import Path
 import re
+import json
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,10 +58,20 @@ def check_assets():
 
 def check_table():
     text = (ROOT / "27-六十四卦速查总表.md").read_text(encoding="utf-8")
-    rows = re.findall(r"(?m)^\|\s*(\d+)\s*\|\s*([^|]+)\|", text)
-    assert [int(num) for num, _ in rows] == list(range(1, 65))
-    assert [glyph.strip() for _, glyph in rows] == [chr(0x4DC0 + i) for i in range(64)]
-    print("速查表序号及 Unicode 卦画: 1–64 连续（不代表上下卦文字已校核）")
+    rows = [line.strip().strip("|").split("|") for line in text.splitlines()
+            if re.match(r"^\|\s*\d+\s*\|", line)]
+    data = json.loads((ROOT / "scripts/hexagrams.json").read_text(encoding="utf-8"))
+    assert len(rows) == len(data) == 64
+    for number, (row, (name, upper, lower)) in enumerate(zip(rows, data), 1):
+        cells = [cell.strip() for cell in row]
+        assert len(cells) == 7, (number, cells)
+        assert cells[:5] == [str(number), chr(0x4DC0 + number - 1), name, lower, upper], (number, cells)
+        links = re.findall(r"\]\(<([^>]+)>\)", cells[-1])
+        assert len(links) == 1, (number, "应有一个正文入口")
+        chapter = ROOT / links[0]
+        assert chapter.is_file()
+        assert re.search(r"(?m)^## " + re.escape(name) + "：", chapter.read_text(encoding="utf-8")), (number, chapter)
+    print("速查表64/64：序号、Unicode、卦名、上下卦与正文入口一致（不是义理准确性的自动证明）")
 
 
 def check_regressions():
