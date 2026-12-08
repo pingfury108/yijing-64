@@ -32,6 +32,9 @@ jobs:
       - name: Build book
         run: mdbook build
 
+      - name: Check built assets and editorial regressions
+        run: python3 scripts/check_book.py
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

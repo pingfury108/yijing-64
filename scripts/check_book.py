@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Check built assets and selected editorial regressions, not source authenticity.
+
+Run after `mdbook build`. This script never labels the whole book proofread.
+"""
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+BOOK = ROOT / "book"
+
+
+class AssetParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        self.links.extend(value for key, value in attrs
+                          if key in ("href", "src") and value)
+
+
+def check_assets():
+    files = list(BOOK.rglob("*.html"))
+    assert files, "先运行 mdbook build"
+    count, broken = 0, []
+    for page in files:
+        parser = AssetParser()
+        parser.feed(page.read_text(encoding="utf-8"))
+        for link in parser.links:
+            url = urlsplit(link)
+            if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+                continue
+            count += 1
+            if not (page.parent / unquote(url.path)).exists():
+                broken.append((str(page.relative_to(BOOK)), link))
+    assert not broken, f"失效的本地资源: {broken}"
+    print(f"生成 HTML: {len(files)} 页；本地资源链接: {count} 处，无失效")
+
+
+def check_table():
+    text = (ROOT / "27-六十四卦速查总表.md").read_text(encoding="utf-8")
+    rows = re.findall(r"(?m)^\|\s*(\d+)\s*\|\s*([^|]+)\|", text)
+    assert [int(num) for num, _ in rows] == list(range(1, 65))
+    assert [glyph.strip() for _, glyph in rows] == [chr(0x4DC0 + i) for i in range(64)]
+    print("速查表序号及 Unicode 卦画: 1–64 连续（不代表上下卦文字已校核）")
+
+
+def check_regressions():
+    checks = {
+        "23-忧患九卦.md": ["知以9卦之德"],
+        "24-时位观.md": ["无应则一切靠自己", "此刻的最优动作", "一台把情绪转换成判断的机器"],
+        "06-时位中应.md": ["无应 = 孤军", "一半由你自己决定，一半由你的关系网决定"],
+        "05-观象玩辞.md": ["它来自《系辞》的原文，也经受了两千多年"],
+    }
+    for filename, forbidden in checks.items():
+        text = (ROOT / filename).read_text(encoding="utf-8")
+        for phrase in forbidden:
+            assert phrase not in text, (filename, phrase)
+    assert "阳、阴、阴、阴、阳、阴" in (ROOT / "28-卦序的逻辑.md").read_text(encoding="utf-8")
+    assert "核心人生算法" not in (ROOT / "SUMMARY.md").read_text(encoding="utf-8")
+    assert not (BOOK / "校核记录.html").exists(), "编辑工作记录不应成为在线章节"
+    print("选定编辑回归检查: 通过；尚未证明全书引文或解释准确")
+
+
+if __name__ == "__main__":
+    check_assets()
+    check_table()
+    check_regressions()
