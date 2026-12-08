@@ -1,0 +1,176 @@
+/* 与正文矢量图保持一致的排版取向：暖纸底、宋体正文、暗朱红作强调
+   颜色一律走 mdbook 的主题变量，亮色与暗色各自成立 */
+
+/* ---------- 亮色：暖纸底 ---------- */
+.light {
+  --bg: #faf8f3;
+  --fg: #1a1a1a;
+  --sidebar-bg: #f3efe6;
+  --table-head-bg: #efeae0;
+  --table-stripe: #fbf9f5;
+  --rule: #e2ddd2;
+  --accent: #8a2b21;
+  --quote-fg: #4a4a4a;
+}
+
+.rust {
+  --table-head-bg: rgba(0, 0, 0, 0.12);
+  --table-stripe: rgba(0, 0, 0, 0.035);
+  --rule: rgba(0, 0, 0, 0.18);
+  --accent: #8a2b21;
+  --quote-fg: var(--fg);
+}
+
+/* ---------- 暗色：深底，降低对比，避免高亮刺眼 ---------- */
+.navy,
+.coal,
+.ayu {
+  --table-head-bg: rgba(255, 255, 255, 0.07);
+  --table-stripe: rgba(255, 255, 255, 0.028);
+  --rule: rgba(255, 255, 255, 0.16);
+  --accent: #c9755f;
+  --quote-fg: var(--fg);
+}
+
+/* ---------- 正文 ---------- */
+.content {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  line-height: 1.9;
+  max-width: 780px;
+}
+
+.content p {
+  margin: 0.9em 0;
+}
+
+.content h1,
+.content h2,
+.content h3 {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.content h1 {
+  margin-top: 1.2em;
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid var(--rule);
+}
+
+.content h2 {
+  margin-top: 2em;
+  color: var(--accent);
+}
+
+.content h3 {
+  margin-top: 1.6em;
+}
+
+/* ---------- 表格：随主题取色 ---------- */
+.content table {
+  border-collapse: collapse;
+  font-size: 0.9em;
+  margin: 1.4em 0;
+  /* 撑满正文宽度，避免窄列把中文挤成竖排 */
+  width: 100%;
+  table-layout: auto;
+}
+
+.content table th {
+  background: var(--table-head-bg);
+  font-weight: 600;
+  /* 表头文字用正文色，暗色下不会比正文更淡 */
+  color: var(--fg);
+  /* 表头本身不换行，短列也能容纳「是否圣者」这样的三字标题 */
+  white-space: nowrap;
+}
+
+.content table th,
+.content table td {
+  border: 1px solid var(--rule);
+  padding: 0.45em 0.7em;
+  vertical-align: top;
+  /* 中文按词换行，避免「三果圣/人」这类竖排断字 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-height: 1.7;
+}
+
+/* 拉丁字母（梵名等）较长时允许在任意处断开，但不能把整串挤成一列 */
+.content table td {
+  hyphens: auto;
+}
+
+/* 斑马纹用极低透明度的叠加色，明暗两套都不会出现黑白块 */
+.content table tbody tr:nth-child(even) td {
+  background: var(--table-stripe);
+}
+
+/* 暗色下正文里表格内的次要文字（如「（修禅定所得）」）保持可读 */
+.navy .content table td,
+.coal .content table td,
+.ayu .content table td {
+  color: var(--fg);
+}
+
+/* ---------- 引用块 ---------- */
+.content blockquote {
+  border-left: 3px solid var(--accent);
+  background: transparent;
+  padding: 0.2em 1em;
+  color: var(--quote-fg);
+  margin: 1.2em 0;
+}
+
+/* ---------- 行内代码与代码块 ---------- */
+.content code {
+  background: var(--table-head-bg);
+  color: var(--inline-code-color);
+  padding: 0.1em 0.35em;
+  border-radius: 2px;
+}
+
+.content pre {
+  background: var(--table-head-bg);
+  border: 1px solid var(--rule);
+}
+
+.content pre code {
+  background: transparent;
+  padding: 0;
+}
+
+/* ---------- 图片 ---------- */
+.content img {
+  display: block;
+  margin: 1.6em auto;
+  max-width: 100%;
+}
+
+/* SVG 矢量图自带暖纸底，暗色下加一层浅色衬底免得突兀 */
+.navy .content img,
+.coal .content img,
+.ayu .content img {
+  background: #faf8f3;
+  border-radius: 4px;
+}
+
+/* ---------- 侧边栏字体 ---------- */
+.sidebar .chapter li a {
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+}
+
+/* ---------- 打印：去底色、去斑马纹 ---------- */
+@media print {
+  .content table th,
+  .content table tbody tr:nth-child(even) td {
+    background: none;
+  }
+  .content pre,
+  .content code {
+    background: none;
+  }
+  .content img {
+    background: none;
+  }
+}

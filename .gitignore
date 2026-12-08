@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+._*
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+*~
+
+# 临时文件
+*.tmp
+*.bak
+
+# mdbook 构建产物（由 CI 生成）
+/book/

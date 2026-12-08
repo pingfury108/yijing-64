@@ -1,0 +1,34 @@
+[book]
+title = "易经六十四卦 · 人生智慧"
+authors = ["pingfury108"]
+description = "六十四卦，六十四个人生课题：观象玩辞，不涉占筮"
+language = "zh-CN"
+src = "."
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+site-url = "/yijing-64/"
+git-repository-url = "https://github.com/pingfury108/yijing-64"
+edit-url-template = "https://github.com/pingfury108/yijing-64/edit/main/{path}"
+default-theme = "light"
+preferred-dark-theme = "navy"
+no-section-label = false
+additional-css = ["book-theme.css"]
+
+[output.html.search]
+enable = true
+limit-results = 30
+teaser-word-count = 30
+use-boolean-and = true
+boost-title = 2
+boost-hierarchy = 1
+boost-paragraph = 1
+expand = true
+heading-split-level = 3
+
+[output.html.fold]
+enable = false
+level = 1
