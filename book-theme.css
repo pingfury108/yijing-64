@@ -74,6 +74,10 @@
   /* 撑满正文宽度，避免窄列把中文挤成竖排 */
   width: 100%;
   table-layout: auto;
+  /* 宽表在自身内滚动，不把整页撑出手机视口 */
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .content table th {
@@ -81,7 +85,7 @@
   font-weight: 600;
   /* 表头文字用正文色，暗色下不会比正文更淡 */
   color: var(--fg);
-  /* 表头本身不换行，短列也能容纳「是否圣者」这样的三字标题 */
+  /* 表头不拆字，便于核对卦名与上下卦 */
   white-space: nowrap;
 }
 
@@ -90,15 +94,32 @@
   border: 1px solid var(--rule);
   padding: 0.45em 0.7em;
   vertical-align: top;
-  /* 中文按词换行，避免「三果圣/人」这类竖排断字 */
-  word-break: keep-all;
-  overflow-wrap: break-word;
+  /* 长解释可自然换行，短名称列另行保持完整 */
+  word-break: normal;
+  overflow-wrap: anywhere;
   line-height: 1.7;
 }
 
-/* 拉丁字母（梵名等）较长时允许在任意处断开，但不能把整串挤成一列 */
+/* 短名称不挤成竖排；完整64卦七列表保留可读的解释宽度 */
 .content table td {
-  hyphens: auto;
+  min-width: 4em;
+}
+
+.content table td:first-child {
+  white-space: nowrap;
+}
+
+.content table:has(th:nth-child(7)) td:nth-child(-n+5) {
+  white-space: nowrap;
+  min-width: 1.5em;
+}
+
+.content table:has(th:nth-child(7)) td:nth-child(6) {
+  min-width: 220px;
+}
+
+.content table:has(th:nth-child(7)) td:nth-child(7) {
+  min-width: 250px;
 }
 
 /* 斑马纹用极低透明度的叠加色，明暗两套都不会出现黑白块 */
@@ -106,7 +127,7 @@
   background: var(--table-stripe);
 }
 
-/* 暗色下正文里表格内的次要文字（如「（修禅定所得）」）保持可读 */
+/* 暗色下表格内的注释保持可读 */
 .navy .content table td,
 .coal .content table td,
 .ayu .content table td {
@@ -162,6 +183,10 @@
 
 /* ---------- 打印：去底色、去斑马纹 ---------- */
 @media print {
+  .content table {
+    display: table;
+    overflow: visible;
+  }
   .content table th,
   .content table tbody tr:nth-child(even) td {
     background: none;

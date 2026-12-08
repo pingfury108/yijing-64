@@ -1,7 +1,7 @@
 [book]
 title = "易经六十四卦 · 人生智慧"
 authors = ["pingfury108"]
-description = "六十四卦，六十四个人生课题：观象玩辞，不涉占筮"
+description = "从六十四卦与经传理解修养、进退和责任；不教占筮操作，不预测个案"
 language = "zh-CN"
 src = "."
 
@@ -15,7 +15,7 @@ git-repository-url = "https://github.com/pingfury108/yijing-64"
 edit-url-template = "https://github.com/pingfury108/yijing-64/edit/main/{path}"
 default-theme = "light"
 preferred-dark-theme = "navy"
-no-section-label = false
+no-section-label = true
 additional-css = ["book-theme.css"]
 
 [output.html.search]
