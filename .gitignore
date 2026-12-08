@@ -11,6 +11,8 @@
 # 临时文件
 *.tmp
 *.bak
+__pycache__/
+*.pyc
 
 # mdbook 构建产物（由 CI 生成）
 /book/

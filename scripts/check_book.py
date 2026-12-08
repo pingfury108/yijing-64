@@ -69,3 +69,5 @@ if __name__ == "__main__":
     check_assets()
     check_table()
     check_regressions()
+    from check_hexagram_images import check as check_diagrams
+    check_diagrams()
