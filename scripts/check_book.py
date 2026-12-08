@@ -16,8 +16,10 @@ class AssetParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links = []
+        self.ids = set()
 
     def handle_starttag(self, tag, attrs):
+        self.ids.update(value for key, value in attrs if key == "id" and value)
         self.links.extend(value for key, value in attrs
                           if key in ("href", "src") and value)
 
@@ -25,19 +27,32 @@ class AssetParser(HTMLParser):
 def check_assets():
     files = list(BOOK.rglob("*.html"))
     assert files, "先运行 mdbook build"
-    count, broken = 0, []
+    count, fragments, broken = 0, 0, []
+    parsed = {}
     for page in files:
         parser = AssetParser()
         parser.feed(page.read_text(encoding="utf-8"))
+        parsed[page.resolve()] = parser
+    for page in files:
+        parser = parsed[page.resolve()]
         for link in parser.links:
             url = urlsplit(link)
-            if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
+            if url.scheme or url.netloc or url.path.startswith("/"):
                 continue
+            if not url.path and not url.fragment:
+                continue
+            target = (page.parent / unquote(url.path)).resolve() if url.path else page.resolve()
+            if target.is_dir():
+                target = target / "index.html"
             count += 1
-            if not (page.parent / unquote(url.path)).exists():
+            if not target.exists():
                 broken.append((str(page.relative_to(BOOK)), link))
-    assert not broken, f"失效的本地资源: {broken}"
-    print(f"生成 HTML: {len(files)} 页；本地资源链接: {count} 处，无失效")
+            elif url.fragment and target in parsed:
+                fragments += 1
+                if unquote(url.fragment) not in parsed[target].ids:
+                    broken.append((str(page.relative_to(BOOK)), link, "锚点不存在"))
+    assert not broken, f"失效的本地资源或锚点: {broken}"
+    print(f"生成 HTML: {len(files)} 页；本地链接: {count} 处，含 {fragments} 处有效锚点")
 
 
 def check_table():
@@ -71,3 +86,5 @@ if __name__ == "__main__":
     check_regressions()
     from check_hexagram_images import check as check_diagrams
     check_diagrams()
+    from check_structure import check as check_structure_diagrams
+    check_structure_diagrams()
