@@ -10,7 +10,7 @@ import re
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
-from generate_hexagrams import ROOT, DATA, BITS, validate_data
+from generate_hexagrams import ROOT, DATA, BITS, validate_data, label
 
 NS={'s':'http://www.w3.org/2000/svg'}
 
@@ -28,6 +28,8 @@ def check(pixels=False):
             seen.append(name)
             svg=ROOT/path; element=ET.parse(svg).getroot()
             bits=BITS[lower]+BITS[upper]
+            rows=re.findall(r'(?m)^\|\s*(初[九六]|[九六][二三四五]|上[九六])\s*\|',part)
+            assert rows==[label(i,value) for i,value in enumerate(bits)],(name,'六条爻辞表必须与卦图一致',rows)
             meta=element.find('s:metadata',NS)
             assert meta is not None and meta.text=='bottom-to-top:'+''.join(map(str,bits)),name
             assert element.find('s:title',NS) is not None,name
@@ -37,7 +39,7 @@ def check(pixels=False):
     for f in ('01-易经是什么.md','03-一卦的解剖.md'):
         text=(ROOT/f).read_text(encoding='utf-8')
         assert '图/00-阴阳爻.svg' in text and '图/00-六爻读法.svg' in text,f
-    print('64卦一一配图；卦图元数据、上下顺序、无字体依赖及基础篇配图检查通过。')
+    print('64卦一一配图且384条爻辞表的爻位/阴阳名称与图一致；基础篇配图和无字体依赖通过。')
     if pixels:
         with tempfile.TemporaryDirectory(prefix='yijing-pixels-') as tmp:
             for n,(name,upper,lower) in enumerate(DATA,1):

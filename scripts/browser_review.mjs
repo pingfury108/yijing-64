@@ -24,7 +24,14 @@ const deadline = (promise, ms, message) => new Promise((resolve, reject) => {
 });
 const cmd = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
   const id = nextId++;
-  pending.set(id, { resolve, reject });
+  const timer = setTimeout(() => {
+    pending.delete(id);
+    reject(new Error(`CDP command timed out: ${method}; Chrome exit=${chrome.exitCode}; ${stderr.slice(-1200)}`));
+  }, 12000);
+  pending.set(id, {
+    resolve: value => { clearTimeout(timer); resolve(value); },
+    reject: error => { clearTimeout(timer); reject(error); },
+  });
   ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
 });
 function event(method, sessionId) {
@@ -54,6 +61,10 @@ try {
     ws.addEventListener('open', resolve, { once: true });
     ws.addEventListener('error', reject, { once: true });
   }), 5000, 'CDP connection timed out');
+  ws.addEventListener('close', () => {
+    for (const p of pending.values()) p.reject(new Error(`CDP closed; Chrome exit=${chrome.exitCode}; ${stderr.slice(-1200)}`));
+    pending.clear();
+  });
   ws.addEventListener('message', message => {
     const msg = JSON.parse(message.data);
     if (msg.id && pending.has(msg.id)) {
@@ -98,10 +109,11 @@ try {
   const searchLoaded = event('Page.loadEventFired', sessionId);
   await cmd('Page.navigate', { url: new URL('index.html', base).href }, sessionId);
   await deadline(searchLoaded, 20000, 'Search page load timed out');
-  await cmd('Runtime.evaluate', { expression: `(()=>{document.getElementById('search-toggle')?.click();const input=document.getElementById('searchbar');if(!input)throw Error('searchbar missing');input.focus();return true})()`, returnByValue: true }, sessionId);
+  const searchSetup = await cmd('Runtime.evaluate', { expression: `(()=>{const toggle=document.getElementById('mdbook-search-toggle')||document.getElementById('search-toggle');const input=document.getElementById('mdbook-searchbar')||document.getElementById('searchbar');if(!toggle||!input)throw Error('search UI missing');toggle.click();input.focus();return true})()`, returnByValue: true }, sessionId);
+  if (searchSetup.exceptionDetails || searchSetup.result.value !== true) throw new Error('Search UI setup failed: ' + JSON.stringify(searchSetup));
   await cmd('Input.insertText', { text: '不远复' }, sessionId);
   const searchResult = await deadline(cmd('Runtime.evaluate', {
-    expression: `new Promise(resolve=>{const read=()=>[...document.querySelectorAll('#searchresults a')].map(a=>({title:a.textContent,url:a.href}));if(read().length)return resolve(read());const observer=new MutationObserver(()=>{const results=read();if(results.length){observer.disconnect();resolve(results)}});observer.observe(document.body,{childList:true,subtree:true})})`,
+    expression: `new Promise(resolve=>{const read=()=>[...document.querySelectorAll('#mdbook-searchresults a, #searchresults a')].map(a=>({title:a.textContent,url:a.href}));if(read().length)return resolve(read());const observer=new MutationObserver(()=>{const results=read();if(results.length){observer.disconnect();resolve(results)}});observer.observe(document.body,{childList:true,subtree:true})})`,
     awaitPromise: true, returnByValue: true,
   }, sessionId), 15000, 'Chinese search returned no visible results');
   if (searchResult.exceptionDetails || !searchResult.result.value?.length) throw new Error('Chinese search failed');
@@ -118,12 +130,16 @@ try {
     try { await deadline(cmd('Browser.close'), 3000, 'Browser close timeout'); } catch {}
     ws.close();
   }
-  if (chrome.exitCode === null) {
+  if (chrome.exitCode === null && chrome.signalCode === null) {
     try { await deadline(new Promise(resolve => chrome.once('exit', resolve)), 3000, 'Chrome exit timeout'); }
-    catch { chrome.kill('SIGTERM'); }
+    catch {
+      const stopped = new Promise(resolve => chrome.once('exit', resolve));
+      chrome.kill('SIGTERM');
+      await deadline(stopped, 3000, 'Chrome did not stop');
+    }
   }
   // Verify the freshly-created isolated profile, never the user's real profile.
-  if (chrome.exitCode !== null && fs.existsSync(profile)) {
+  if ((chrome.exitCode !== null || chrome.signalCode !== null) && fs.existsSync(profile)) {
     const resolved = fs.realpathSync(profile);
     const expected = path.join(fs.realpathSync(out), 'profile');
     if (resolved !== expected || !fs.realpathSync(out).startsWith('/private/tmp/yijing-browser-')) throw new Error('Unexpected temporary profile path');
