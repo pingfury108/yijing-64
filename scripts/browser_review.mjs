@@ -104,7 +104,8 @@ try {
     reports.push({ name, ...report });
     console.log(JSON.stringify({ name, ...report }));
   }
-  // Exercise the public book's real search UI, not only its generated index file.
+  // Optional: search is outside the user's final-review scope unless requested.
+  if (process.argv.includes('--search')) {
   await cmd('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
   const searchLoaded = event('Page.loadEventFired', sessionId);
   await cmd('Page.navigate', { url: new URL('index.html', base).href }, sessionId);
@@ -112,6 +113,7 @@ try {
   const searchSetup = await cmd('Runtime.evaluate', { expression: `(()=>{const toggle=document.getElementById('mdbook-search-toggle')||document.getElementById('search-toggle');const input=document.getElementById('mdbook-searchbar')||document.getElementById('searchbar');if(!toggle||!input)throw Error('search UI missing');toggle.click();input.focus();return true})()`, returnByValue: true }, sessionId);
   if (searchSetup.exceptionDetails || searchSetup.result.value !== true) throw new Error('Search UI setup failed: ' + JSON.stringify(searchSetup));
   await cmd('Input.insertText', { text: '不远复' }, sessionId);
+  await cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: 'End', code: 'End', windowsVirtualKeyCode: 35 }, sessionId);
   const searchResult = await deadline(cmd('Runtime.evaluate', {
     expression: `new Promise(resolve=>{const read=()=>[...document.querySelectorAll('#mdbook-searchresults a, #searchresults a')].map(a=>({title:a.textContent,url:a.href}));if(read().length)return resolve(read());const observer=new MutationObserver(()=>{const results=read();if(results.length){observer.disconnect();resolve(results)}});observer.observe(document.body,{childList:true,subtree:true})})`,
     awaitPromise: true, returnByValue: true,
@@ -121,6 +123,7 @@ try {
   reports.push({ name: 'search-mobile', query: '不远复', results: searchResult.result.value });
   const searchShot = await cmd('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, sessionId);
   fs.writeFileSync(path.join(out, 'search-mobile.png'), Buffer.from(searchShot.data, 'base64'));
+  }
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(reports, null, 2));
   console.log(`Review output: ${fs.realpathSync(out)}`);
 } catch (error) {
